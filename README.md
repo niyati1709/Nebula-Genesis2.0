@@ -89,7 +89,7 @@ The repo currently contains **10 labelled image samples** (`data/raw/` + `data/l
 | `ms_01_clean` | Straight-on, clear | Clean | PASS |
 | `ms_02_clean` | Straight-on, clear | Clean | PASS |
 | `ms_03_angled` | Tilted / perspective skew | Noisy | PASS |
-| `ms_04_rotated` | Rotated | Hard | PASS; review image & label `roll_no` (`20328 Nair`) |
+| `ms_04_rotated` (`.png`) | Rotated 90° | Hard | PASS; printed total `534/600` ≠ sum of 5 listed subjects (`443/500`) — good conflict-check test case |
 | `ms_05_shadow` | Shadow across text | Noisy | PASS |
 | `ms_06_lowlight` | Dim / uneven lighting | Noisy | PASS |
 | `ms_07_crumpled` | Crumpled / creased paper | Hard | PASS |
