@@ -16,6 +16,10 @@ def find_field(pattern: str, text: str) -> str | None:
     return value.strip()
 
 
-def extract_fields(image_path: str | Path, fields: dict[str, str]) -> dict[str, str | None]:
-    text = extract_text(image_path)
+def extract_fields(
+    image_path: str | Path,
+    fields: dict[str, str],
+    psm: int = 3,
+) -> dict[str, str | None]:
+    text = extract_text(image_path, psm=psm)
     return {name: find_field(pattern, text) for name, pattern in fields.items()}

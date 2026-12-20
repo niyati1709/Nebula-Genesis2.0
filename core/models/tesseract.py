@@ -45,10 +45,52 @@ def configure_tesseract() -> str:
     )
 
 
-def extract_text(image_path: str | Path) -> str:
-    """Run Tesseract OCR on an image file and return raw extracted text."""
+def _read_image(image_path: str | Path):
     configure_tesseract()
     image = cv2.imread(str(image_path))
     if image is None:
         raise ValueError(f"Could not read image at: {image_path}")
-    return pytesseract.image_to_string(image)
+    return image
+
+
+def extract_text(image_path: str | Path, psm: int = 3) -> str:
+    """Run Tesseract OCR on an image file and return raw extracted text."""
+    image = _read_image(image_path)
+    return pytesseract.image_to_string(image, config=f"--psm {psm}")
+
+
+def extract_words(
+    image_path: str | Path,
+    psm: int = 3,
+    min_conf: float = 0.0,
+) -> list[dict]:
+    """Run Tesseract OCR and return word tokens with boxes and confidence (0-100)."""
+    image = _read_image(image_path)
+    data = pytesseract.image_to_data(
+        image,
+        config=f"--psm {psm}",
+        output_type=pytesseract.Output.DICT,
+    )
+
+    words: list[dict] = []
+    for i, raw_text in enumerate(data["text"]):
+        text = raw_text.strip()
+        if not text:
+            continue
+        conf = float(data["conf"][i])
+        if conf < 0 or conf < min_conf:
+            continue
+        words.append(
+            {
+                "text": text,
+                "conf": conf,
+                "left": int(data["left"][i]),
+                "top": int(data["top"][i]),
+                "width": int(data["width"][i]),
+                "height": int(data["height"][i]),
+                "block_num": int(data["block_num"][i]),
+                "line_num": int(data["line_num"][i]),
+                "word_num": int(data["word_num"][i]),
+            }
+        )
+    return words
