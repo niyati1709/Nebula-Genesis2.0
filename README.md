@@ -4,7 +4,7 @@ Genesis 2.0 (Problem Statement 03 / 04 · Data & AI Track)
 
 A Python pipeline that turns messy, scanned academic records (marksheets) into validated, structured JSON/SQLite records with per-field confidence scores, conflict detection, and a human-in-the-loop review queue.
 
-> **Status:** Early baseline prototype on `main` (PDF rendering + Tesseract OCR + regex extraction). 10 labelled marksheet samples added to `data/raw/` and `data/label/` (plus `sample.pdf`). Image input support, preprocessing, validation, evaluation, and the review app are in progress.
+> **Status:** Week 1 extraction pipeline on `main` (PDF + image ingestion, OpenCV preprocessing, Tesseract OCR + regex extraction, baseline vs. preprocessed evaluation, and `pytest` suite). 10 labelled marksheet samples are in `data/raw/` and `data/label/` (target: 20+ for Week 1). Validation schemas and the Streamlit review app are planned next.
 
 ## Prerequisites
 
@@ -26,27 +26,55 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Run the Current Prototype
+## Run the Pipeline
 
 ```bash
+# Process all supported images/PDFs in data/raw/ with OpenCV preprocessing (default)
 python pipeline.py
+
+# Run baseline mode without preprocessing
+python pipeline.py --no-preprocess
+
+# Process a single file (image or PDF) with a specific Tesseract PSM
+python pipeline.py path/to/marksheet.jpeg --psm 6
 ```
 
-By default this renders page 1 of `sample.pdf` to `page1.png`, extracts fields with Tesseract, prints JSON, and saves `output.json`. You can also pass a custom PDF path:
+This prints structured JSON to stdout, saves `output.json`, and writes raw/clean comparison images to `outputs/` without modifying original files in `data/raw/`.
+
+## Evaluate Accuracy (Baseline vs. Preprocessed)
 
 ```bash
-python pipeline.py path/to/marksheet.pdf
+python evaluate.py
 ```
 
-> **Note:** The current `pipeline.py` only accepts **PDF** inputs via PyMuPDF. Direct image input (`.jpeg`/`.png`) for the samples in `data/raw/` will be added with the preprocessing pipeline.
+`evaluate.py` pairs files in `data/raw/` with `<stem>.json` in `data/label/`, runs both `--no-preprocess` (baseline) and `preprocess=True` modes on the same samples, compares every field (counting missing/wrong fields and pipeline errors as failures), prints a per-field and per-sample summary, and saves the full JSON report to `outputs/eval_report.json`.
+
+## Run Tests
+
+```bash
+pytest -v
+```
+
+Tests cover regex field extraction (`inputs/extractor.py`), OpenCV preprocessing (`core/preprocess.py`), evaluation metrics (`core/evaluate.py`), and edge cases in `pipeline.py` (missing, 0-byte empty, corrupted image/PDF, and unsupported file formats).
+
+## Buddy Checks
+
+Before merging any feature branch to `main`:
+1. Teammate (non-author) pulls the branch, activates `.venv`, and installs `pip install -r requirements.txt`.
+2. Run `pytest -v` and confirm all unit and edge-case tests pass.
+3. Run `python evaluate.py` (requires Tesseract OCR) and verify baseline vs. preprocessed accuracy is reproducible on `data/raw/`.
+4. Run `python pipeline.py` on an unseen sample and verify raw inputs in `data/raw/` remain unmodified.
 
 ## Repository Layout
 
 ```text
 Nebula-Genesis2.0/
 ├── app.py                  # Streamlit review app (placeholder)
-├── pipeline.py             # CLI / pipeline entry point
+├── evaluate.py             # CLI entry point for baseline vs. preprocessed evaluation
+├── pipeline.py             # CLI / pipeline entry point (PDF, image, and batch directory)
 ├── core/
+│   ├── evaluate.py         # Dataset pairing, field comparison, and accuracy aggregation
+│   ├── preprocess.py       # OpenCV preprocessing (upscale, OSD rotate, deskew, shadow clean)
 │   └── models/
 │       └── tesseract.py    # Portable Tesseract OCR wrapper & path resolution
 ├── inputs/
@@ -55,10 +83,9 @@ Nebula-Genesis2.0/
 ├── schemas/
 │   └── marksheet.py        # Field patterns (to expand into Pydantic schemas)
 ├── data/
-│   ├── raw/                # 10 raw marksheet images (30+ target for final eval)
-│   └── label/              # Matching ground-truth JSON labels (10 + sample.json)
-├── tests/                  # Unit & regression tests
-├── sample.pdf              # Fictional sample marksheet for quick smoke tests
+│   ├── raw/                # 10 raw marksheet images (20+ target for Week 1)
+│   └── label/              # Matching ground-truth JSON labels
+├── tests/                  # Pytest unit & edge-case tests
 ├── requirements.txt
 └── .gitignore
 ```

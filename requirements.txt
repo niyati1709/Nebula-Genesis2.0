@@ -1,13 +1,13 @@
-# Current prototype runtime dependencies
+# Current prototype runtime & test dependencies
 pymupdf>=1.24,<3
 pytesseract>=0.3.13,<0.4
 opencv-python>=4.10
 Pillow>=10.0
 numpy>=1.26
+pytest>=8.2
 
 # Planned for full Nebula pipeline (uncomment as modules are added):
 # pydantic>=2.7
 # streamlit>=1.36
 # jsonschema>=4.22
 # rapidfuzz>=3.9
-# pytest>=8.2
